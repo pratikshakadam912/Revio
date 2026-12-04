@@ -38,10 +38,7 @@ export function Navbar() {
 
   return (
     <>
-      {/* =====================================================
-          DESKTOP + MOBILE NAVBAR
-      ===================================================== */}
-
+      {/* DESKTOP + MOBILE NAVBAR */}
       <motion.header
         initial={reduceMotion ? false : { y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -53,17 +50,12 @@ export function Navbar() {
       >
         {/* Premium glass header */}
         <div className="relative border-b border-[#E5E5D9]/80 bg-[#FAF9F5]/85 shadow-[0_4px_24px_rgba(49,94,80,0.035)] backdrop-blur-2xl">
-          {/* Top specular highlight */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
 
-          {/* Subtle bottom accent */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#B9D0BD]/40 to-transparent" />
 
           <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
-            {/* =================================================
-                BRAND LOGO
-            ================================================= */}
-
+            {/* BRAND LOGO */}
             <Link
               href="/"
               aria-label="Revio home"
@@ -79,7 +71,6 @@ export function Navbar() {
               >
                 <Command className="h-[17px] w-[17px] text-[#F4F5EC]" />
 
-                {/* Small ambient glow */}
                 <div className="absolute inset-0 rounded-xl bg-white/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
               </motion.div>
 
@@ -94,10 +85,7 @@ export function Navbar() {
               </div>
             </Link>
 
-            {/* =================================================
-                CENTER NAVIGATION
-            ================================================= */}
-
+            {/* CENTER NAVIGATION */}
             <nav
               aria-label="Main navigation"
               className="hidden items-center gap-1 rounded-full border border-[#E5E6DC]/90 bg-white/65 p-1 shadow-[inset_0_1px_2px_rgba(49,94,80,0.025),0_2px_8px_rgba(49,94,80,0.025)] backdrop-blur-xl md:flex"
@@ -142,14 +130,11 @@ export function Navbar() {
               })}
             </nav>
 
-            {/* =================================================
-                RIGHT ACTIONS
-            ================================================= */}
-
+            {/* RIGHT ACTIONS */}
             <div className="flex items-center gap-3">
               {/* Login */}
               <Link
-                href="/login"
+                href="/sign-in"
                 className="hidden rounded-lg px-3.5 py-2 text-[13px] font-semibold text-[#778178] transition-colors duration-300 hover:text-[#315E50] sm:block"
               >
                 Log in
@@ -163,7 +148,7 @@ export function Navbar() {
                 className="hidden sm:block"
               >
                 <Link
-                  href="/resume/new"
+                  href="/sign-up"
                   className="group relative inline-flex h-10 items-center justify-center overflow-hidden rounded-xl bg-[#315E50] px-4 text-[13px] font-semibold text-white shadow-[0_5px_16px_rgba(49,94,80,0.18)] transition-all duration-300 hover:bg-[#264B3F] hover:shadow-[0_8px_22px_rgba(49,94,80,0.25)]"
                 >
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
@@ -216,10 +201,7 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* =====================================================
-            MOBILE DRAWER
-        ===================================================== */}
-
+        {/* MOBILE DRAWER */}
         <AnimatePresence>
           {mobileOpen && (
             <motion.div
@@ -294,7 +276,7 @@ export function Navbar() {
               {/* Mobile CTA actions */}
               <div className="grid grid-cols-2 gap-2">
                 <Link
-                  href="/login"
+                  href="/sign-in"
                   onClick={() => setMobileOpen(false)}
                   className="flex h-11 items-center justify-center rounded-xl border border-[#E1E4D9] bg-white text-sm font-semibold text-[#607066] transition-all duration-200 hover:border-[#B9D0BD] hover:bg-[#F4F6F0] hover:text-[#315E50]"
                 >
@@ -302,7 +284,7 @@ export function Navbar() {
                 </Link>
 
                 <Link
-                  href="/resume/new"
+                  href="/sign-up"
                   onClick={() => setMobileOpen(false)}
                   className="group flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#315E50] text-sm font-semibold text-white shadow-[0_4px_12px_rgba(49,94,80,0.15)] transition-all duration-200 hover:bg-[#264B3F]"
                 >

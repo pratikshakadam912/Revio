@@ -343,7 +343,7 @@ export default function Hero() {
                 transition={{ duration: 0.2 }}
               >
                 <Link
-                  href="/login"
+                  href="/sign-in"
                   className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-[#315E50] px-6 text-sm font-semibold text-white shadow-[0_10px_25px_-7px_rgba(49,94,80,0.42)] transition-all duration-300 hover:bg-[#264B3F] hover:shadow-[0_14px_30px_-8px_rgba(49,94,80,0.48)]"
                 >
                   <span>Upload Resume</span>

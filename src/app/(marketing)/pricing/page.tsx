@@ -667,7 +667,7 @@ export default function PricingPage() {
             <Link href="/templates" className="transition hover:text-[#315E50]">
               Templates
             </Link>
-            <Link href="/login" className="transition hover:text-[#315E50]">
+            <Link href="/sign-in" className="transition hover:text-[#315E50]">
               Log in
             </Link>
             <Link href="/privacy" className="transition hover:text-[#315E50]">

@@ -84,7 +84,7 @@ export function CTA() {
 
               {/* CTA Buttons */}
               <div className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
-                <Link href="/register">
+                <Link href="/sign-up">
                   <Button className="group relative h-12 overflow-hidden rounded-xl border border-[#315E50]/20 bg-gradient-to-r from-[#315E50] via-[#426F5D] to-[#719681] px-7 text-sm font-bold text-white shadow-[0_8px_25px_rgba(49,94,80,0.2)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_12px_35px_rgba(49,94,80,0.28)]">
                     <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                     <span className="relative flex items-center gap-2">

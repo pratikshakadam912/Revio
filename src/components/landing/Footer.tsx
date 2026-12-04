@@ -75,7 +75,7 @@ export function Footer({ compact = false }: FooterProps) {
                     <FooterLink href="/features">Features</FooterLink>
                     <FooterLink href="/pricing">Pricing</FooterLink>
                     <FooterLink href="/templates">Templates</FooterLink>
-                    <FooterLink href="/register">Get started</FooterLink>
+                    <FooterLink href="/sign-up">Get started</FooterLink>
                   </div>
                 </div>
 
@@ -85,8 +85,8 @@ export function Footer({ compact = false }: FooterProps) {
                   </p>
 
                   <div className="mt-4 flex flex-col gap-3">
-                    <FooterLink href="/login">Log in</FooterLink>
-                    <FooterLink href="/register">Create account</FooterLink>
+                    <FooterLink href="/sign-in">Log in</FooterLink>
+                    <FooterLink href="/sign-up">Create account</FooterLink>
                     <FooterLink href="/dashboard/resume">Dashboard</FooterLink>
                   </div>
                 </div>
