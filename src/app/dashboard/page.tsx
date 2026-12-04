@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserButton } from "@clerk/nextjs";
 import {
   ArrowRight,
   BarChart3,
@@ -10,7 +11,6 @@ import {
   Sparkles,
   Target,
   Upload,
-  UserRound,
   WandSparkles,
   ShieldCheck,
   TrendingUp,
@@ -23,10 +23,6 @@ import { getOrCreatePrismaUser } from "@/lib/auth/clerk";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-/* ============================================================
-   HELPERS
-============================================================ */
 
 function getResumeName(fileUrl: string | null | undefined): string {
   if (!fileUrl) return "Untitled Resume";
@@ -124,20 +120,12 @@ function getRelativeTime(date: Date | null | undefined): string {
   return formatDate(date);
 }
 
-/* ============================================================
-   DASHBOARD
-============================================================ */
-
 export default async function DashboardPage() {
   const prismaUser = await getOrCreatePrismaUser();
 
   if (!prismaUser) {
     redirect("/sign-in");
   }
-
-  /* ============================================================
-     LOAD REAL USER DATA
-  ============================================================ */
 
   const [user, resumes, analyses] = await Promise.all([
     prisma.user.findUnique({
@@ -169,10 +157,6 @@ export default async function DashboardPage() {
     }),
   ]);
 
-  /* ============================================================
-     ANALYSIS LOOKUP
-  ============================================================ */
-
   const latestAnalysisByResume = new Map<string, (typeof analyses)[number]>();
 
   for (const analysis of analyses) {
@@ -180,10 +164,6 @@ export default async function DashboardPage() {
       latestAnalysisByResume.set(analysis.resumeId, analysis);
     }
   }
-
-  /* ============================================================
-     RESUME DATA
-  ============================================================ */
 
   const resumeCards = resumes.slice(0, 5).map((resume) => {
     const latestAnalysis = latestAnalysisByResume.get(resume.id);
@@ -198,10 +178,6 @@ export default async function DashboardPage() {
       analysisStatus: latestAnalysis?.status ?? null,
     };
   });
-
-  /* ============================================================
-     METRICS
-  ============================================================ */
 
   const analyzedResumeCount = resumes.filter((resume) => {
     const analysis = latestAnalysisByResume.get(resume.id);
@@ -222,10 +198,6 @@ export default async function DashboardPage() {
 
     return Math.max(highest, score);
   }, null);
-
-  /* ============================================================
-     RECENT ACTIVITY
-  ============================================================ */
 
   const recentAnalyses = analyses.slice(0, 4);
 
@@ -272,21 +244,11 @@ export default async function DashboardPage() {
   const profileEmail = user?.email || prismaUser.email;
   const initials = getInitials(displayName);
 
-  /* ============================================================
-     UI
-  ============================================================ */
-
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#F7F5EF] text-[#263B33] selection:bg-[#315E50] selection:text-white">
-      {/* ========================================================
-          BACKGROUND
-      ======================================================== */}
-
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-[280px] -top-[300px] h-[700px] w-[700px] rounded-full bg-[#719681]/15 blur-[140px]" />
-
         <div className="absolute -right-[260px] top-[8%] h-[650px] w-[650px] rounded-full bg-[#D9C5A2]/25 blur-[140px]" />
-
         <div className="absolute left-1/2 top-[48%] h-[650px] w-[850px] -translate-x-1/2 rounded-full bg-[#B97862]/[0.06] blur-[160px]" />
 
         <div
@@ -299,14 +261,8 @@ export default async function DashboardPage() {
         />
       </div>
 
-      {/* ========================================================
-          APP SHELL
-      ======================================================== */}
-
       <div className="relative mx-auto flex min-h-screen max-w-[1600px]">
-        {/* ======================================================
-            SIDEBAR
-        ====================================================== */}
+        {/* SIDEBAR */}
 
         <aside className="hidden w-[260px] shrink-0 border-r border-[#E7E5DC] bg-white/55 px-5 py-6 backdrop-blur-2xl lg:flex lg:flex-col">
           <Link
@@ -417,17 +373,14 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            {/* PROFILE */}
+            {/* CLERK PROFILE */}
 
-            <Link
-              href="/settings"
-              className="mt-4 flex items-center gap-3 rounded-xl border border-[#E7E5DC] bg-white/55 px-3 py-2.5 transition hover:border-[#C9D9CC] hover:bg-white/85"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE8DE] bg-[#EAF1EB] text-xs font-bold text-[#315E50]">
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#E7E5DC] bg-white/55 px-3 py-2.5 transition hover:border-[#C9D9CC] hover:bg-white/85">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DCE8DE] bg-[#EAF1EB] text-xs font-bold text-[#315E50]">
                 {initials}
               </div>
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-[#263B33]">
                   {displayName}
                 </p>
@@ -436,13 +389,13 @@ export default async function DashboardPage() {
                   {profileEmail}
                 </p>
               </div>
-            </Link>
+
+              <UserButton />
+            </div>
           </div>
         </aside>
 
-        {/* ======================================================
-            MAIN
-        ====================================================== */}
+        {/* MAIN */}
 
         <section className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10 xl:px-12">
           {/* HEADER */}
@@ -481,12 +434,9 @@ export default async function DashboardPage() {
                 </span>
               </div>
 
-              <Link
-                href="/settings"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E7E5DC] bg-white/65 text-[#777D76] transition hover:border-[#C9D9CC] hover:text-[#315E50]"
-              >
-                <UserRound className="h-4 w-4" />
-              </Link>
+              {/* CLERK PROFILE BUTTON */}
+
+              <UserButton />
             </div>
           </header>
 
@@ -529,11 +479,9 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          {/* REAL METRICS */}
+          {/* METRICS */}
 
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {/* HIGHEST ATS */}
-
             <div className="relative overflow-hidden rounded-[28px] border border-white/90 bg-white/65 p-6 shadow-[0_12px_35px_rgba(38,59,51,0.055)] backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(38,59,51,0.09)]">
               <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#719681]/10 blur-[70px]" />
 
@@ -584,8 +532,6 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            {/* RESUME COUNT */}
-
             <div className="relative overflow-hidden rounded-[28px] border border-white/90 bg-white/65 p-6 shadow-[0_12px_35px_rgba(38,59,51,0.055)] backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(38,59,51,0.09)]">
               <div className="pointer-events-none absolute -right-16 bottom-[-60px] h-48 w-48 rounded-full bg-[#D9C5A2]/20 blur-[70px]" />
 
@@ -615,8 +561,6 @@ export default async function DashboardPage() {
                 </p>
               </div>
             </div>
-
-            {/* ANALYSIS COUNT */}
 
             <div className="relative overflow-hidden rounded-[28px] border border-white/90 bg-white/65 p-6 shadow-[0_12px_35px_rgba(38,59,51,0.055)] backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(38,59,51,0.09)]">
               <div className="relative">
@@ -676,8 +620,6 @@ export default async function DashboardPage() {
                     key={resume.id}
                     className="group relative overflow-hidden rounded-[28px] border border-white/90 bg-white/65 p-3.5 shadow-[0_10px_30px_rgba(38,59,51,0.045)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#C9D9CC] hover:shadow-[0_20px_45px_rgba(38,59,51,0.10)]"
                   >
-                    {/* RESUME PREVIEW */}
-
                     <div className="relative flex h-[220px] items-center justify-center overflow-hidden rounded-[20px] border border-[#E7E5DC] bg-[#F1F0EA]">
                       <div className="h-[185px] w-[140px] rounded-lg border border-[#E7E5DC] bg-white p-3 shadow-[0_8px_20px_rgba(38,59,51,0.10)] transition-transform duration-500 group-hover:-translate-y-1">
                         <div className="border-b border-[#E7E5DC] pb-2">
@@ -709,8 +651,6 @@ export default async function DashboardPage() {
                         </div>
                       )}
                     </div>
-
-                    {/* METADATA */}
 
                     <div className="px-2 pb-2 pt-4">
                       <div className="flex items-start justify-between gap-3">
@@ -752,8 +692,6 @@ export default async function DashboardPage() {
                   </Link>
                 ))}
 
-                {/* CREATE CARD */}
-
                 <Link
                   href="/resume/new"
                   className="group relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-[28px] border border-dashed border-[#C9D9CC] bg-white/35 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#719681] hover:bg-white/65 hover:shadow-[0_15px_35px_rgba(38,59,51,0.07)]"
@@ -780,8 +718,6 @@ export default async function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              /* EMPTY STATE */
-
               <div className="mt-6 rounded-[28px] border border-dashed border-[#D9DAD2] bg-white/45 p-10 text-center backdrop-blur-xl">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#DCE8DE] bg-[#EAF1EB] text-[#315E50]">
                   <FileText className="h-6 w-6" />
@@ -820,11 +756,8 @@ export default async function DashboardPage() {
           {/* ACTIVITY + NEXT ACTION */}
 
           <div className="mt-12 grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
-            {/* CAREER WORKSPACE */}
-
             <div className="relative overflow-hidden rounded-[28px] border border-[#DCE8DE] bg-gradient-to-br from-[#EAF1EB] via-white/80 to-[#F5EFE4] p-7 shadow-[0_12px_35px_rgba(38,59,51,0.06)] backdrop-blur-2xl sm:p-8">
               <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#719681]/15 blur-[80px]" />
-
               <div className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-[#D9C5A2]/25 blur-[80px]" />
 
               <div className="relative">
@@ -880,7 +813,7 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            {/* ACTIVITY */}
+            {/* RECENT ACTIVITY */}
 
             <div className="rounded-[28px] border border-white/90 bg-white/65 p-7 shadow-[0_12px_35px_rgba(38,59,51,0.055)] backdrop-blur-2xl sm:p-8">
               <div className="flex items-center justify-between border-b border-[#E7E5DC] pb-4">

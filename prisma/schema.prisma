@@ -32,8 +32,10 @@ model Resume {
   updatedAt     DateTime     @updatedAt
 
   title         String       @default("Untitled Resume")
+  type          ResumeType   @default(BUILDER)
   template      String       @default("minimal")
   status        ResumeStatus @default(DRAFT)
+
 
   data          Json?
 
@@ -51,6 +53,7 @@ model Resume {
 
   @@index([userId])
   @@index([userId, updatedAt])
+  
 }
 model ResumeAnalysis {
   id              String         @id @default(cuid())
@@ -134,6 +137,11 @@ model ResumeDraft {
 enum UserRole {
   USER
   ADMIN
+}
+
+enum ResumeType {
+  BUILDER
+  ATS_UPLOAD
 }
 
 enum ResumeStatus {
