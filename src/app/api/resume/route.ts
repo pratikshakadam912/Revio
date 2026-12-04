@@ -166,6 +166,7 @@ export async function POST(request: NextRequest) {
         title,
         template,
         status: "DRAFT",
+        type: "BUILDER",
         data: data as any,
       },
       select: {
