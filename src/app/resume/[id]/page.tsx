@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -18,6 +18,7 @@ import {
   Sparkles,
   LoaderCircle,
   CheckCircle2,
+  Clock3,
 } from "lucide-react";
 
 import ResumeRenderer from "@/components/resume/ResumeRenderer";
@@ -123,6 +124,8 @@ export default function ResumeEditorPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showPreview, setShowPreview] = useState(true);
+  const [isDirty, setIsDirty] = useState(false);
+  const revisionRef = useRef(0);
 
   useEffect(() => {
     if (!resumeId) return;
@@ -156,6 +159,9 @@ export default function ResumeEditorPage() {
         );
 
         setData(normalizeResumeData(result.resume.data));
+        revisionRef.current = 0;
+        setIsDirty(false);
+        setNotice("All changes saved");
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -179,14 +185,19 @@ export default function ResumeEditorPage() {
       key: K,
       value: ResumeBuilderData[K],
     ) => {
+      revisionRef.current += 1;
       setData((current) => ({ ...current, [key]: value }));
+      setIsDirty(true);
       setNotice("");
+      setError("");
     },
     [],
   );
 
   const saveResume = useCallback(async () => {
-    if (!resumeId || saving) return;
+    if (!resumeId || saving || !isDirty) return;
+
+    const savedRevision = revisionRef.current;
 
     setSaving(true);
     setError("");
@@ -210,13 +221,28 @@ export default function ResumeEditorPage() {
         throw new Error(result.error || "Failed to save resume.");
       }
 
-      setNotice("All changes saved");
+      // Do not mark the editor clean if the user edited during this request.
+      if (revisionRef.current === savedRevision) {
+        setIsDirty(false);
+        setNotice("All changes saved");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save resume.");
     } finally {
       setSaving(false);
     }
-  }, [resumeId, saving, title, template, data]);
+  }, [resumeId, saving, isDirty, title, template, data]);
+
+  // Debounced autosave: save one second after the latest edit.
+  useEffect(() => {
+    if (loading || !isDirty || error) return;
+
+    const timeout = window.setTimeout(() => {
+      void saveResume();
+    }, 1000);
+
+    return () => window.clearTimeout(timeout);
+  }, [loading, isDirty, error, data, title, template, saveResume]);
 
   const updateExperience = (
     index: number,
@@ -370,8 +396,11 @@ export default function ResumeEditorPage() {
                 aria-label="Resume title"
                 value={title}
                 onChange={(event) => {
+                  revisionRef.current += 1;
                   setTitle(event.target.value);
+                  setIsDirty(true);
                   setNotice("");
+                  setError("");
                 }}
                 className="w-full max-w-[260px] truncate bg-transparent text-sm font-bold text-[#263B33] outline-none placeholder:text-[#A0A39C] focus:border-b focus:border-[#719681]"
                 placeholder="Untitled Resume"
@@ -384,12 +413,24 @@ export default function ResumeEditorPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {notice && (
-              <span className="hidden items-center gap-1.5 text-xs font-medium text-[#315E50] sm:flex">
-                <CheckCircle2 className="h-4 w-4" />
-                {notice}
-              </span>
-            )}
+            <span className="hidden items-center gap-1.5 text-xs font-medium text-[#315E50] sm:flex">
+              {saving ? (
+                <>
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : isDirty ? (
+                <>
+                  <Clock3 className="h-4 w-4 text-amber-500" />
+                  Unsaved changes
+                </>
+              ) : notice ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  {notice}
+                </>
+              ) : null}
+            </span>
 
             <button
               type="button"
@@ -467,8 +508,11 @@ export default function ResumeEditorPage() {
                   type="button"
                   key={item.id}
                   onClick={() => {
+                    revisionRef.current += 1;
                     setTemplate(item.id);
+                    setIsDirty(true);
                     setNotice("");
+                    setError("");
                   }}
                   className={`rounded-xl border px-3 py-3 text-left text-xs font-bold transition ${
                     template === item.id
@@ -970,7 +1014,7 @@ export default function ResumeEditorPage() {
           {/* Bottom save */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/65 p-4 shadow-[0_8px_30px_rgba(38,59,51,0.035)]">
             <p className="text-xs text-[#858A83]">
-              Remember to save your latest changes.
+              Your changes are automatically saved as you work.
             </p>
 
             <button
@@ -1022,7 +1066,7 @@ export default function ResumeEditorPage() {
             </div>
 
             <p className="mt-3 text-center text-[11px] text-[#858A83]">
-              Preview updates as you edit. Save to store changes.
+              Preview updates as you edit. Your changes are saved automatically.
             </p>
           </div>
         </aside>
