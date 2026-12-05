@@ -34,6 +34,7 @@ async function readBody(
   }
 }
 
+// Duplicate a builder resume
 export async function POST(request: NextRequest) {
   try {
     const userId = await getUserId();
@@ -100,6 +101,93 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// Rename a resume
+export async function PATCH(request: NextRequest) {
+  try {
+    const userId = await getUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "Please log in to continue." },
+        { status: 401 },
+      );
+    }
+
+    const body = await readBody(request);
+
+    const resumeId =
+      typeof body?.resumeId === "string" ? body.resumeId.trim() : "";
+
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+
+    if (!resumeId) {
+      return NextResponse.json(
+        { success: false, error: "Resume ID is required." },
+        { status: 400 },
+      );
+    }
+
+    if (!title) {
+      return NextResponse.json(
+        { success: false, error: "Resume title cannot be empty." },
+        { status: 400 },
+      );
+    }
+
+    if (title.length > 120) {
+      return NextResponse.json(
+        { success: false, error: "Resume title cannot exceed 120 characters." },
+        { status: 400 },
+      );
+    }
+
+    const existingResume = await prisma.resume.findFirst({
+      where: {
+        id: resumeId,
+        userId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!existingResume) {
+      return NextResponse.json(
+        { success: false, error: "Resume not found." },
+        { status: 404 },
+      );
+    }
+
+    const updatedResume = await prisma.resume.update({
+      where: {
+        id: existingResume.id,
+      },
+      data: {
+        title,
+      },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Resume renamed successfully.",
+      resume: updatedResume,
+    });
+  } catch (error) {
+    console.error("[Revio] Resume renaming failed:", error);
+
+    return NextResponse.json(
+      { success: false, error: "Failed to rename resume." },
+      { status: 500 },
+    );
+  }
+}
+
+// Delete a resume
 export async function DELETE(request: NextRequest) {
   try {
     const userId = await getUserId();
