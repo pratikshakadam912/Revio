@@ -85,39 +85,74 @@ export async function GET(request: NextRequest) {
 
     const resumeId = request.nextUrl.searchParams.get("resumeId");
 
-    if (!resumeId?.trim()) {
-      return jsonError("Resume ID is required.", 400);
+    if (resumeId?.trim()) {
+      const resume = await prisma.resume.findFirst({
+        where: {
+          id: resumeId,
+          userId,
+        },
+        select: {
+          id: true,
+          title: true,
+          template: true,
+          status: true,
+          data: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!resume) {
+        return jsonError("Resume not found.", 404);
+      }
+
+      return NextResponse.json({
+        success: true,
+        resume: {
+          ...resume,
+          data: resume.data ?? emptyResumeData,
+        },
+      });
     }
 
-    const resume = await prisma.resume.findFirst({
-      where: {
-        id: resumeId,
-        userId,
-      },
+    const resumes = await prisma.resume.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
       select: {
         id: true,
         title: true,
+        type: true,
         template: true,
         status: true,
-        data: true,
+        atsScore: true,
+        fileName: true,
+        fileUrl: true,
+        fileSize: true,
+        fileType: true,
+        createdAt: true,
         updatedAt: true,
+        analyses: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            status: true,
+            overallScore: true,
+            atsScore: true,
+            contentScore: true,
+            skillsScore: true,
+            experienceScore: true,
+            createdAt: true,
+          },
+        },
       },
     });
-
-    if (!resume) {
-      return jsonError("Resume not found.", 404);
-    }
 
     return NextResponse.json({
       success: true,
-      resume: {
-        ...resume,
-        data: resume.data ?? emptyResumeData,
-      },
+      resumes,
     });
   } catch (error) {
-    console.error("[Revio] Resume load failed:", error);
-    return jsonError("Failed to load the resume.", 500);
+    console.error("[Revio] Resume library load failed:", error);
+    return jsonError("Failed to load your resumes.", 500);
   }
 }
 
@@ -187,24 +222,8 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    console.error("[Revio] Resume creation failed:");
-
-    if (error instanceof Error) {
-      console.error("Message:", error.message);
-      console.error("Name:", error.name);
-      console.error("Stack:", error.stack);
-    } else {
-      console.error("Unknown error:", error);
-    }
-
-    if (typeof error === "object" && error !== null && "code" in error) {
-      console.error("Prisma error code:", (error as { code?: string }).code);
-    }
-
-    return jsonError(
-      "Failed to create your resume. Check the server logs.",
-      500,
-    );
+    console.error("[Revio] Resume creation failed:", error);
+    return jsonError("Failed to create your resume.", 500);
   }
 }
 
@@ -271,12 +290,13 @@ export async function PATCH(request: NextRequest) {
       where: {
         id: resumeId,
         userId,
+        type: "BUILDER",
       },
       data: updateData as any,
     });
 
     if (result.count === 0) {
-      return jsonError("Resume not found.", 404);
+      return jsonError("Builder resume not found.", 404);
     }
 
     const resume = await prisma.resume.findFirst({
@@ -304,7 +324,6 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Revio] Resume save failed:", error);
-
     return jsonError("Failed to save your resume. Please try again.", 500);
   }
 }

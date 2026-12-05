@@ -919,6 +919,7 @@ export async function POST(request: NextRequest) {
         cloudinaryId: uploadedFile.public_id,
         fileType: file.type,
         fileSize: file.size,
+        type: "ATS_UPLOAD",
         extractedText,
       },
     });
