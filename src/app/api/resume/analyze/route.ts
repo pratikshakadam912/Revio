@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/db/prisma";
 import { getOrCreatePrismaUser } from "@/lib/auth/clerk";
-import { analyzeResume } from "@/lib/analyzer";
+import { analyzeResumeWithGemini } from "@/lib/analyzer/gemini-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,14 +21,6 @@ function getErrorMessage(error: unknown): string {
   } catch {
     return "Unknown error";
   }
-}
-
-function isValidPdf(buffer: Buffer): boolean {
-  if (!buffer || buffer.length < 5) {
-    return false;
-  }
-
-  return buffer.subarray(0, 5).toString("ascii") === "%PDF-";
 }
 
 export async function POST(request: NextRequest) {
@@ -96,7 +88,7 @@ export async function POST(request: NextRequest) {
 
     /* =====================================================
        FIND RESUME
-       User can only analyze their own resume.
+       Users can only analyze their own resumes.
     ===================================================== */
 
     const resume = await prisma.resume.findFirst({
@@ -116,12 +108,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!resume.fileUrl) {
+    /* =====================================================
+       GET EXTRACTED TEXT
+       Text was already extracted during PDF upload.
+    ===================================================== */
+
+    const extractedText = resume.extractedText?.trim();
+
+    if (!extractedText) {
       return NextResponse.json(
         {
           success: false,
           error:
-            "The uploaded resume file could not be found. Please upload the resume again.",
+            "No extracted resume text was found. Please upload your resume again.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (extractedText.length < 50) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Not enough readable text was extracted from this resume.",
         },
         { status: 400 },
       );
@@ -142,68 +151,39 @@ export async function POST(request: NextRequest) {
     analysisId = analysis.id;
 
     /* =====================================================
-       DOWNLOAD PDF
+       GEMINI ANALYSIS
     ===================================================== */
 
-    let pdfResponse: Response;
+    console.log("==========================================");
+    console.log("[Revio] GEMINI RESUME ANALYSIS");
+    console.log("==========================================");
+    console.log("[Revio] Resume ID:", resume.id);
+    console.log("[Revio] Extracted characters:", extractedText.length);
+    console.log("[Revio] Starting Gemini analysis...");
 
-    try {
-      pdfResponse = await fetch(resume.fileUrl, {
-        method: "GET",
-        cache: "no-store",
-      });
-    } catch (error) {
-      throw new Error(
-        `Unable to download the uploaded resume. ${
-          error instanceof Error ? error.message : "Storage request failed."
-        }`,
-      );
-    }
-
-    if (!pdfResponse.ok) {
-      throw new Error(
-        `Unable to download the uploaded resume. Storage returned ${pdfResponse.status}.`,
-      );
-    }
-
-    const arrayBuffer = await pdfResponse.arrayBuffer();
-
-    const pdfBuffer = Buffer.from(arrayBuffer);
-
-    /* =====================================================
-       VALIDATE PDF
-    ===================================================== */
-
-    if (!pdfBuffer.length) {
-      throw new Error("The uploaded resume file is empty.");
-    }
-
-    if (!isValidPdf(pdfBuffer)) {
-      throw new Error("The uploaded file is not a valid PDF.");
-    }
-
-    /* =====================================================
-       ANALYZE RESUME
-    ===================================================== */
-
-    console.log(`[Revio] Starting resume analysis: ${resume.id}`);
-
-    const result = await analyzeResume(pdfBuffer);
+    const result = await analyzeResumeWithGemini(extractedText);
 
     /* =====================================================
        VALIDATE ANALYSIS RESULT
     ===================================================== */
 
     if (!result) {
-      throw new Error("Resume analysis returned no result.");
+      throw new Error("Gemini returned no analysis result.");
     }
 
-    if (!result.resume) {
-      throw new Error("Resume analysis did not return resume data.");
+    if (!result.resume || !result.resume.candidate) {
+      throw new Error("Gemini did not return candidate information.");
     }
 
-    if (!result.scores) {
-      throw new Error("Resume analysis did not return scores.");
+    if (!result.scores || !result.ats) {
+      throw new Error("Gemini did not return score information.");
+    }
+
+    if (
+      !Number.isFinite(result.scores.overall) ||
+      !Number.isFinite(result.scores.ats)
+    ) {
+      throw new Error("Gemini returned invalid resume scores.");
     }
 
     /* =====================================================
@@ -254,6 +234,7 @@ export async function POST(request: NextRequest) {
 
     /* =====================================================
        FRONTEND RESPONSE
+       Preserve existing Analyzer page contract.
     ===================================================== */
 
     const responseResult = {
@@ -261,10 +242,6 @@ export async function POST(request: NextRequest) {
 
       ...result,
 
-      /*
-       * Keep these top-level values because the analyzer
-       * page can consume them directly.
-       */
       overallScore: result.scores.overall,
 
       atsScore: result.scores.ats,
@@ -277,9 +254,6 @@ export async function POST(request: NextRequest) {
 
       educationScore: result.scores.education,
 
-      /*
-       * Explicit structured data for the frontend.
-       */
       candidate: result.resume.candidate,
 
       education: result.resume.education,
@@ -301,17 +275,23 @@ export async function POST(request: NextRequest) {
       nextCareerMove: result.careerMove,
     };
 
-    console.log(`[Revio] Resume analysis completed: ${resume.id}`);
+    /* =====================================================
+       LOGGING
+    ===================================================== */
 
-    console.log(`[Revio] Sections: ${result.resume.sections.length}`);
-
-    console.log(`[Revio] Education: ${result.resume.education.length}`);
-
-    console.log(`[Revio] Experience: ${result.resume.experience.length}`);
-
-    console.log(`[Revio] Projects: ${result.resume.projects.length}`);
-
-    console.log(`[Revio] Recommended roles: ${result.roles.length}`);
+    console.log("==========================================");
+    console.log("[Revio] GEMINI ANALYSIS COMPLETED");
+    console.log("==========================================");
+    console.log("[Revio] Resume ID:", resume.id);
+    console.log("[Revio] Analysis ID:", updatedAnalysis.id);
+    console.log("[Revio] Overall Score:", result.scores.overall);
+    console.log("[Revio] ATS Score:", result.scores.ats);
+    console.log("[Revio] Education:", result.resume.education.length);
+    console.log("[Revio] Experience:", result.resume.experience.length);
+    console.log("[Revio] Projects:", result.resume.projects.length);
+    console.log("[Revio] Skills:", result.resume.skills.length);
+    console.log("[Revio] Recommended Roles:", result.roles.length);
+    console.log("==========================================");
 
     /* =====================================================
        RETURN
@@ -328,7 +308,7 @@ export async function POST(request: NextRequest) {
       },
     );
   } catch (error) {
-    console.error("[Revio] Resume analysis failed:", error);
+    console.error("[Revio] Gemini resume analysis failed:", error);
 
     /* =====================================================
        MARK ANALYSIS AS FAILED
@@ -342,7 +322,6 @@ export async function POST(request: NextRequest) {
           },
           data: {
             status: "FAILED",
-
             rawResult: {
               error: getErrorMessage(error),
             },
@@ -358,9 +337,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-
         error: "Unable to analyze the resume.",
-
         details: process.env.NODE_ENV === "development" ? message : undefined,
       },
       {

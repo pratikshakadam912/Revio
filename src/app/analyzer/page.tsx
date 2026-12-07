@@ -51,6 +51,15 @@ type ProjectData = {
   technologies?: string[];
   impact?: string;
   url?: string;
+  githubUrl?: string;
+  liveUrl?: string;
+  otherUrls?: string[];
+  deploymentStatus?:
+    | "PENDING"
+    | "LIVE"
+    | "UNAVAILABLE"
+    | "NOT_PROVIDED"
+    | "COULD_NOT_VERIFY";
   isLive?: boolean;
 };
 

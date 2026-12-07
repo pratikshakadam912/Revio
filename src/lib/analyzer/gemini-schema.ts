@@ -82,10 +82,45 @@ export const resumeAnalysisSchema = {
         properties: {
           name: { type: "STRING" },
           description: { type: "STRING" },
-          technologies: { type: "ARRAY", items: { type: "STRING" } },
-          link: { type: "STRING" },
+
+          technologies: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+          },
+
+          contribution: { type: "STRING" },
+
+          projectType: {
+            type: "STRING",
+            enum: [
+              "personal",
+              "academic",
+              "professional",
+              "open_source",
+              "unknown",
+            ],
+          },
+
+          githubUrl: { type: "STRING" },
+
+          liveUrl: { type: "STRING" },
+
+          otherUrls: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+          },
         },
-        required: ["name", "description", "technologies", "link"],
+
+        required: [
+          "name",
+          "description",
+          "technologies",
+          "contribution",
+          "projectType",
+          "githubUrl",
+          "liveUrl",
+          "otherUrls",
+        ],
       },
     },
 

@@ -221,6 +221,27 @@ Identify:
 - Unsupported or poorly explained keywords.
 - Opportunities to improve action verbs and measurable impact.
 
+
+PROJECT EXTRACTION RULES:
+
+1. Extract every distinct project explicitly mentioned in the resume.
+2. Preserve the original project name whenever available.
+3. Extract technologies only when explicitly supported by the resume.
+4. Separate project descriptions from the candidate's personal contribution.
+5. Identify whether the project is personal, academic, professional,
+   open source or unknown based on the resume.
+6. Extract GitHub repository URLs into githubUrl.
+7. Extract deployed application URLs into liveUrl only when the resume
+   explicitly identifies them as live demos, deployed applications,
+   hosted websites or equivalent.
+8. Do not assume that a GitHub repository is a live deployment.
+9. Do not invent URLs or construct missing URLs.
+10. If no GitHub URL or live URL is present, return an empty string.
+11. Put other explicitly listed project-related URLs into otherUrls.
+12. Do not claim that a project is currently accessible. URL availability
+    must be verified separately by the application.
+
+
 CAREER ANALYSIS:
 
 Recommend roles that are reasonably supported by the candidate's actual

@@ -64,11 +64,33 @@ export type ExperienceItem = {
   technologies: string[];
 };
 
+export type ProjectType =
+  | "personal"
+  | "academic"
+  | "professional"
+  | "open_source"
+  | "unknown";
+
+export type ProjectDeploymentStatus =
+  | "PENDING"
+  | "LIVE"
+  | "UNAVAILABLE"
+  | "NOT_PROVIDED"
+  | "COULD_NOT_VERIFY";
+
 export type ProjectItem = {
   name: string;
   description: string;
   technologies: string[];
   url: string;
+
+  githubUrl?: string;
+  liveUrl?: string;
+  otherUrls?: string[];
+  contribution?: string;
+  projectType?: ProjectType;
+  deploymentStatus?: ProjectDeploymentStatus;
+
   startDate: string;
   endDate: string;
 };
