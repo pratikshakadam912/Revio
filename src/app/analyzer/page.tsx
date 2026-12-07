@@ -228,7 +228,7 @@ function getCareerFocus(
   }
 
   const recommendedRole = roles.find((role) => {
-    const value = toStringValue(role?.role);
+    const value = toStringValue(role?.title);
     return value && !looksLikeLocationValue(value, candidateLocation);
   });
 
@@ -249,25 +249,56 @@ function getProjectStatus(project: ProjectData): {
   isLive: boolean;
   isRepository: boolean;
 } {
-  const url = toStringValue(project.url);
+  const deploymentStatus = project.deploymentStatus;
+  const hasLiveUrl = Boolean(toStringValue(project.liveUrl));
+  const hasGithubUrl = Boolean(toStringValue(project.githubUrl));
 
-  if (!url) {
+  if (deploymentStatus === "LIVE") {
     return {
-      label: "No live demo",
+      label: "Live · Verified",
+      isLive: true,
+      isRepository: false,
+    };
+  }
+
+  if (deploymentStatus === "UNAVAILABLE") {
+    return {
+      label: "Unavailable",
       isLive: false,
       isRepository: false,
     };
   }
 
-  const isRepository = /github\.com/i.test(url);
+  if (deploymentStatus === "COULD_NOT_VERIFY") {
+    return {
+      label: "Could not verify",
+      isLive: false,
+      isRepository: false,
+    };
+  }
+
+  if (hasLiveUrl) {
+    return {
+      label: "Live URL · Unverified",
+      isLive: false,
+      isRepository: false,
+    };
+  }
+
+  if (hasGithubUrl) {
+    return {
+      label: "Repository",
+      isLive: false,
+      isRepository: true,
+    };
+  }
 
   return {
-    label: isRepository ? "Repository" : "Live",
-    isLive: !isRepository,
-    isRepository,
+    label: "No project URL",
+    isLive: false,
+    isRepository: false,
   };
 }
-
 /* Normalize API response */
 
 function normalizeAnalysisResult(apiResult: any): AnalysisResult {
@@ -321,20 +352,41 @@ function normalizeAnalysisResult(apiResult: any): AnalysisResult {
   );
 
   const normalizedProjects = projects.map((project: any): ProjectData => {
-    const projectUrl = toStringValue(project?.url);
+    const githubUrl = toStringValue(project?.githubUrl);
+    const liveUrl = toStringValue(project?.liveUrl);
+
+    const otherUrls = Array.isArray(project?.otherUrls)
+      ? project.otherUrls
+          .map((url: unknown) => toStringValue(url))
+          .filter(Boolean)
+      : [];
+
+    const deploymentStatus = [
+      "PENDING",
+      "LIVE",
+      "UNAVAILABLE",
+      "NOT_PROVIDED",
+      "COULD_NOT_VERIFY",
+    ].includes(project?.deploymentStatus)
+      ? project.deploymentStatus
+      : "PENDING";
 
     return {
       name: toStringValue(project?.name) || "Untitled Project",
       description: toStringValue(project?.description),
-      contribution: toStringValue(project?.description),
+      contribution: toStringValue(project?.contribution),
       technologies: Array.isArray(project?.technologies)
         ? project.technologies
             .map((technology: unknown) => toStringValue(technology))
             .filter(Boolean)
         : [],
       impact: "",
-      url: projectUrl,
-      isLive: Boolean(projectUrl) && !/github\.com/i.test(projectUrl),
+      githubUrl,
+      liveUrl,
+      otherUrls,
+      url: liveUrl || githubUrl || otherUrls[0] || "",
+      deploymentStatus,
+      isLive: deploymentStatus === "LIVE",
     };
   });
 
@@ -369,9 +421,7 @@ function normalizeAnalysisResult(apiResult: any): AnalysisResult {
       careerFocus: {
         label: "Career Focus",
         value: careerFocus,
-        detail:
-          toStringValue(roles[0]?.reasoning) ||
-          toStringValue(roles[0]?.description),
+        detail: toStringValue(roles[0]?.reason),
       },
     },
     skills: skills
@@ -424,20 +474,15 @@ function normalizeAnalysisResult(apiResult: any): AnalysisResult {
     },
     recommendedRoles: roles.map(
       (role: any, index: number): RoleData => ({
-        rank: toStringValue(role?.rank) || `#${index + 1}`,
-        role: toStringValue(role?.role) || "Recommended Role",
-        match: toSafeNumber(role?.matchScore ?? role?.match),
-        description:
-          toStringValue(role?.reasoning) || toStringValue(role?.description),
-        skills: Array.isArray(role?.matchedSkills)
-          ? role.matchedSkills
+        rank: `#${index + 1}`,
+        role: toStringValue(role?.title) || "Recommended Role",
+        match: toSafeNumber(role?.match),
+        description: toStringValue(role?.reason),
+        skills: Array.isArray(role?.missingSkills)
+          ? role.missingSkills
               .map((skill: unknown) => toStringValue(skill))
               .filter(Boolean)
-          : Array.isArray(role?.skills)
-            ? role.skills
-                .map((skill: unknown) => toStringValue(skill))
-                .filter(Boolean)
-            : [],
+          : [],
       }),
     ),
     jobs: [],
@@ -558,17 +603,44 @@ function ProjectCard({ project }: { project: ProjectData }) {
         </div>
       ) : null}
 
-      {project.url ? (
-        <a
-          href={project.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#315E50] transition hover:text-[#719681]"
-        >
-          {status.isLive ? "Open live project" : "View project repository"}
-          <ExternalLink className="h-4 w-4" />
-        </a>
-      ) : null}
+      <div className="mt-4 flex flex-wrap gap-4">
+        {project.liveUrl ? (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#315E50] transition hover:text-[#719681]"
+          >
+            Open live project
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ) : null}
+
+        {project.githubUrl ? (
+          <a
+            href={project.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#315E50] transition hover:text-[#719681]"
+          >
+            View GitHub repository
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ) : null}
+
+        {project.otherUrls?.map((url, index) => (
+          <a
+            key={`${url}-${index}`}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#315E50] transition hover:text-[#719681]"
+          >
+            View project link
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
