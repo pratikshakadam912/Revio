@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import DashboardClient from "./DashboardClient";
 
 import { prisma } from "@/lib/db/prisma";
 import { redirect } from "next/navigation";
@@ -827,25 +828,28 @@ export default async function DashboardPage() {
                     const Icon = item.icon;
 
                     return (
-                      <div key={item.id} className="flex items-start gap-3.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E7E5DC] bg-[#F1F0EA] text-[#719681]">
-                          <Icon className="h-4 w-4" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-[#263B33]">
-                            {item.title}
-                          </p>
-
-                          <p className="mt-0.5 truncate text-xs text-[#858A83]">
-                            {item.description}
-                          </p>
-
-                          <p className="mt-1 font-mono text-[10px] text-[#A0A49C]">
-                            {item.time}
-                          </p>
-                        </div>
-                      </div>
+                      <DashboardClient
+                        displayName={displayName}
+                        profileEmail={profileEmail}
+                        initials={initials}
+                        resumesCount={resumes.length}
+                        analyzedResumeCount={analyzedResumeCount}
+                        completedAnalysisCount={completedAnalyses.length}
+                        highestScore={highestScore}
+                        resumeCards={resumeCards}
+                        recentActivity={recentActivity.map((item) => ({
+                          id: item.id,
+                          title: item.title,
+                          description: item.description,
+                          time: item.time,
+                          type:
+                            item.title === "Resume analyzed"
+                              ? "completed"
+                              : item.title === "Analysis failed"
+                                ? "failed"
+                                : "processing",
+                        }))}
+                      />
                     );
                   })}
                 </div>
