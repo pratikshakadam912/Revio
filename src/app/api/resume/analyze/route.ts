@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getOrCreatePrismaUser } from "@/lib/auth/clerk";
 import { analyzeResumeWithGemini } from "@/lib/analyzer/gemini-engine";
-
+import { verifyProjectUrl } from "@/lib/analyzer/project-url-verifier";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -187,6 +187,43 @@ export async function POST(request: NextRequest) {
     }
 
     /* =====================================================
+       VERIFY PROJECT DEPLOYMENT URLS
+    ===================================================== */
+
+    console.log("[Revio] Verifying project deployment URLs...");
+
+    const verifiedProjects = await Promise.all(
+      result.resume.projects.map(async (project) => {
+        const liveUrl = project.liveUrl?.trim() || "";
+
+        const verification = await verifyProjectUrl(liveUrl);
+
+        console.log("[Revio] Project URL verification:", {
+          project: project.name,
+          url: liveUrl || "Not provided",
+          status: verification.status,
+          httpStatus: verification.httpStatus,
+        });
+
+        return {
+          ...project,
+          deploymentStatus: verification.status,
+          verifiedUrl:
+            verification.status === "LIVE" ? verification.checkedUrl : "",
+          verificationHttpStatus: verification.httpStatus,
+        };
+      }),
+    );
+
+    const verifiedResult = {
+      ...result,
+      resume: {
+        ...result.resume,
+        projects: verifiedProjects,
+      },
+    };
+
+    /* =====================================================
        SAVE COMPLETED ANALYSIS
     ===================================================== */
 
@@ -215,7 +252,7 @@ export async function POST(request: NextRequest) {
 
         skills: result.resume.skills,
 
-        rawResult: result as any,
+        rawResult: verifiedResult as any,
       },
     });
 
@@ -240,7 +277,7 @@ export async function POST(request: NextRequest) {
     const responseResult = {
       id: updatedAnalysis.id,
 
-      ...result,
+      ...verifiedResult,
 
       overallScore: result.scores.overall,
 
@@ -260,7 +297,7 @@ export async function POST(request: NextRequest) {
 
       experience: result.resume.experience,
 
-      projects: result.resume.projects,
+      projects: verifiedResult.resume.projects,
 
       skills: result.resume.skills,
 
