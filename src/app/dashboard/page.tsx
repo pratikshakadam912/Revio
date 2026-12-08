@@ -4,10 +4,9 @@ import {
   ArrowRight,
   BarChart3,
   ChevronRight,
-  FileText,
-  LayoutTemplate,
-  Plus,
   Settings,
+  FileText,
+  Plus,
   Sparkles,
   Target,
   Upload,
@@ -300,14 +299,6 @@ export default async function DashboardPage() {
             >
               <FileText className="h-4 w-4 text-[#929990] group-hover:text-[#315E50]" />
               My Resumes
-            </Link>
-
-            <Link
-              href="/templates"
-              className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#777D76] transition-all hover:bg-white/80 hover:text-[#315E50]"
-            >
-              <LayoutTemplate className="h-4 w-4 text-[#929990] group-hover:text-[#719681]" />
-              Templates
             </Link>
 
             <Link
