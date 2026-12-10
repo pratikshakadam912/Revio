@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -195,7 +195,7 @@ function TemplatePreview({
   );
 }
 
-export default function NewResumePage() {
+function NewResumeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -568,5 +568,19 @@ export default function NewResumePage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function NewResumePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#F7F5EF]">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#E7E5DC] border-t-[#315E50]" />
+        </main>
+      }
+    >
+      <NewResumeContent />
+    </Suspense>
   );
 }
