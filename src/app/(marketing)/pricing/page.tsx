@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -194,7 +194,7 @@ function FeatureValue({ value }: { value: boolean | string }) {
   return <span className="text-sm text-[#777D76]">{value}</span>;
 }
 
-export default function PricingPage() {
+function PricingContent() {
   const searchParams = useSearchParams();
   const [billing, setBilling] = useState<BillingPeriod>("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -682,5 +682,19 @@ export default function PricingPage() {
         </div>
       </footer>
     </main>
+  );
+}
+
+export default function PricingPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#F7F5EF]">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#E7E5DC] border-t-[#315E50]" />
+        </main>
+      }
+    >
+      <PricingContent />
+    </Suspense>
   );
 }
